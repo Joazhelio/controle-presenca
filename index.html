@@ -1,0 +1,1136 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1a1a1a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Controle de Presenca</title>
+<style>
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+    margin: 0;
+    background: #1a1a1a;
+    color: #fff;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  .container {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 1rem;
+    padding-top: calc(1rem + env(safe-area-inset-top));
+    padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 1.5rem;
+  }
+
+  .header h1 {
+    font-size: 24px;
+    font-weight: 600;
+    margin: 0 0 0.8rem;
+  }
+
+  .header-actions {
+    margin-top: 0.8rem;
+  }
+
+  .header-actions button {
+    background: #ff6b6b;
+    color: #fff;
+    border: none;
+    padding: 0.65rem 1.1rem;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 14px;
+  }
+
+  .header-actions button:hover {
+    background: #ff5252;
+  }
+
+  .summary {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .summary-card {
+    background: #2a2a2a;
+    border: 0.5px solid #444;
+    border-radius: 10px;
+    padding: 1rem;
+    text-align: center;
+  }
+
+  .summary-label {
+    font-size: 13px;
+    color: #aaa;
+    margin-bottom: 0.45rem;
+  }
+
+  .summary-value {
+    font-size: 24px;
+    font-weight: 600;
+    color: #fff;
+  }
+
+  .summary-value.positive {
+    color: #4ade80;
+  }
+
+  .summary-value.negative {
+    color: #ff4a4a;
+  }
+
+  .calendar-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+    background: #2a2a2a;
+    padding: 0.9rem;
+    border-radius: 8px;
+  }
+
+  .calendar-nav button {
+    background: #4a9eff;
+    color: #000;
+    border: none;
+    padding: 0.5rem 0.9rem;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 14px;
+  }
+
+  .calendar-nav button:hover {
+    background: #3a8eef;
+  }
+
+  .month-year {
+    font-size: 18px;
+    font-weight: 600;
+    color: #fff;
+    text-transform: capitalize;
+  }
+
+  .calendar {
+    background: #2a2a2a;
+    border: 0.5px solid #444;
+    border-radius: 12px;
+    padding: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .weekdays,
+  .days {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .weekdays {
+    margin-bottom: 0.5rem;
+  }
+
+  .weekday {
+    text-align: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: #aaa;
+    padding: 0.45rem 0;
+    text-transform: uppercase;
+  }
+
+  .day {
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 14px;
+    border: 2px solid transparent;
+    transition: all 0.2s;
+    background: #1a1a1a;
+    color: #777;
+  }
+
+  .day:hover {
+    border-color: #4a9eff;
+  }
+
+  .day.other-month {
+    color: #444;
+    cursor: default;
+  }
+
+  .day.other-month:hover {
+    border-color: transparent;
+  }
+
+  .day.trabalhou {
+    background: #4ade80;
+    color: #000;
+  }
+
+  .day.faltou {
+    background: #ff4a4a;
+    color: #fff;
+  }
+
+  .day.sabado {
+    background: #fbbf24;
+    color: #000;
+  }
+
+  .day.feriado {
+    background: #a78bfa;
+    color: #fff;
+  }
+
+  .day.today {
+    border-color: #4a9eff;
+  }
+
+  .day.selected {
+    border-width: 3px;
+    border-color: #fff;
+  }
+
+  .legend {
+    background: #2a2a2a;
+    border: 0.5px solid #444;
+    border-radius: 8px;
+    padding: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .legend-title {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 0.75rem;
+  }
+
+  .legend-items {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.65rem;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    font-size: 13px;
+  }
+
+  .legend-color {
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+  }
+
+  .form-section {
+    background: #2a2a2a;
+    border: 0.5px solid #444;
+    border-radius: 12px;
+    padding: 1.25rem;
+    margin-bottom: 1.5rem;
+    display: none;
+  }
+
+  .form-section.show {
+    display: block;
+  }
+
+  .form-header {
+    font-size: 18px;
+    font-weight: 600;
+    margin: 0 0 1.2rem;
+  }
+
+  .form-group {
+    margin-bottom: 1rem;
+  }
+
+  .form-group label {
+    display: block;
+    font-size: 14px;
+    font-weight: 500;
+    margin-bottom: 0.45rem;
+  }
+
+  input[type="number"],
+  select {
+    width: 100%;
+    padding: 0.75rem;
+    font-size: 16px;
+    border: 0.5px solid #444;
+    border-radius: 8px;
+    background: #1a1a1a;
+    color: #fff;
+    font-family: inherit;
+  }
+
+  input[type="number"]:focus,
+  select:focus {
+    outline: none;
+    border-color: #666;
+    box-shadow: 0 0 0 2px #333;
+  }
+
+  .radio-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+  }
+
+  .radio-option {
+    display: flex;
+    align-items: center;
+    padding: 0.75rem;
+    border: 0.5px solid #444;
+    border-radius: 8px;
+    cursor: pointer;
+    background: #1a1a1a;
+    transition: all 0.2s;
+  }
+
+  .radio-option:hover {
+    background: #333;
+  }
+
+  .radio-option.is-selected {
+    border-color: #4a9eff;
+    box-shadow: 0 0 0 2px rgba(74, 158, 255, 0.2);
+  }
+
+  .radio-option[data-kind="work"].is-selected {
+    border-color: #4ade80;
+    box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.2);
+  }
+
+  .radio-option[data-kind="absent"].is-selected {
+    border-color: #ff4a4a;
+    box-shadow: 0 0 0 2px rgba(255, 74, 74, 0.2);
+  }
+
+  .radio-option[data-kind="saturday"].is-selected {
+    border-color: #fbbf24;
+    box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.2);
+  }
+
+  .radio-option[data-kind="holiday"].is-selected {
+    border-color: #a78bfa;
+    box-shadow: 0 0 0 2px rgba(167, 139, 250, 0.2);
+  }
+
+  .radio-option input[type="radio"] {
+    margin-right: 0.7rem;
+    accent-color: #4a9eff;
+  }
+
+  .radio-option label {
+    margin: 0;
+    cursor: pointer;
+    flex: 1;
+  }
+
+  .button-group {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-top: 1.2rem;
+  }
+
+  button.add,
+  button.clearday,
+  button.cancel {
+    flex: 1;
+    min-width: 100px;
+    padding: 0.75rem 1rem;
+    font-size: 16px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  button.add {
+    background: #4ade80;
+    color: #000;
+  }
+
+  button.add:hover {
+    background: #3abd70;
+  }
+
+  button.clearday {
+    background: #ff9800;
+    color: #000;
+  }
+
+  button.clearday:hover {
+    background: #ff8800;
+  }
+
+  button.cancel {
+    background: #2a2a2a;
+    color: #fff;
+    border: 0.5px solid #444;
+    font-weight: 500;
+  }
+
+  button.cancel:hover {
+    background: #333;
+  }
+
+  .hidden {
+    display: none !important;
+  }
+
+  .selected-date-info {
+    background: #1a1a1a;
+    border: 0.5px solid #444;
+    border-radius: 8px;
+    padding: 1rem;
+    margin-bottom: 1rem;
+    font-size: 14px;
+  }
+
+  .selected-date-info strong {
+    color: #4a9eff;
+    font-size: 16px;
+  }
+
+  .dialog-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    background: rgba(9, 12, 18, 0.7);
+    backdrop-filter: blur(4px);
+  }
+
+  .dialog-card {
+    width: min(460px, 100%);
+    border-radius: 16px;
+    border: 1px solid #3b4557;
+    background: linear-gradient(180deg, #1f2430 0%, #171c26 100%);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    padding: 1.1rem;
+  }
+
+  .dialog-title {
+    margin: 0 0 0.6rem;
+    font-size: 18px;
+    font-weight: 700;
+    color: #f1f5ff;
+  }
+
+  .dialog-message {
+    margin: 0;
+    color: #c2ccdf;
+    line-height: 1.45;
+    font-size: 14px;
+  }
+
+  .dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.65rem;
+    margin-top: 1rem;
+  }
+
+  .dialog-btn {
+    border: none;
+    border-radius: 10px;
+    padding: 0.62rem 0.95rem;
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+    min-width: 100px;
+  }
+
+  .dialog-btn.cancel {
+    background: #273245;
+    color: #d8e2f2;
+  }
+
+  .dialog-btn.cancel:hover {
+    background: #2f3c53;
+  }
+
+  .dialog-btn.confirm {
+    background: #6fb0ff;
+    color: #071220;
+  }
+
+  .dialog-btn.confirm:hover {
+    background: #5da4fa;
+  }
+
+  @media (max-width: 480px) {
+    .summary,
+    .legend-items {
+      grid-template-columns: 1fr;
+    }
+
+    .calendar-nav {
+      padding: 0.8rem;
+    }
+
+    .calendar-nav button {
+      padding: 0.45rem 0.75rem;
+    }
+
+    .month-year {
+      font-size: 16px;
+    }
+
+    .button-group {
+      flex-direction: column;
+    }
+
+    button.add,
+    button.clearday,
+    button.cancel {
+      min-width: auto;
+    }
+
+    .dialog-card {
+      border-radius: 14px;
+    }
+
+    .dialog-actions {
+      justify-content: stretch;
+      flex-direction: column-reverse;
+    }
+
+    .dialog-btn {
+      width: 100%;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <h1>Controle de Presenca</h1>
+    <div class="header-actions">
+      <button type="button" onclick="clearAllData()">Limpar todos os dados</button>
+    </div>
+  </div>
+
+  <div class="summary">
+    <div class="summary-card">
+      <div class="summary-label">Dias trabalhados</div>
+      <div class="summary-value" id="totalWorkDays">0</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-label">Total ganho/perdido</div>
+      <div class="summary-value" id="totalValue">R$ 0,00</div>
+    </div>
+  </div>
+
+  <div class="calendar-nav">
+    <button type="button" onclick="previousMonth()">&larr; Anterior</button>
+    <div class="month-year" id="monthYear"></div>
+    <button type="button" onclick="nextMonth()">Proximo &rarr;</button>
+  </div>
+
+  <div class="calendar">
+    <div class="weekdays">
+      <div class="weekday">D</div>
+      <div class="weekday">S</div>
+      <div class="weekday">T</div>
+      <div class="weekday">Q</div>
+      <div class="weekday">Q</div>
+      <div class="weekday">S</div>
+      <div class="weekday">S</div>
+    </div>
+    <div class="days" id="calendarDays"></div>
+  </div>
+
+  <div class="legend">
+    <div class="legend-title">Legenda</div>
+    <div class="legend-items">
+      <div class="legend-item">
+        <div class="legend-color" style="background: #4ade80;"></div>
+        <span>Trabalhou</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-color" style="background: #ff4a4a;"></div>
+        <span>Faltou</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-color" style="background: #fbbf24;"></div>
+        <span>Sabado</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-color" style="background: #a78bfa;"></div>
+        <span>Feriado</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="form-section" id="formSection">
+    <div class="selected-date-info">
+      Data selecionada: <strong id="selectedDateDisplay"></strong>
+    </div>
+
+    <div class="form-header">Adicionar informacoes</div>
+
+    <div class="form-group">
+      <label>Tipo do dia</label>
+      <div class="radio-group">
+        <div class="radio-option" data-kind="work">
+          <input type="radio" id="type-work" name="type" value="Trabalhou">
+          <label for="type-work">Trabalhou</label>
+        </div>
+        <div class="radio-option" data-kind="absent">
+          <input type="radio" id="type-absent" name="type" value="Faltou">
+          <label for="type-absent">Faltou</label>
+        </div>
+        <div class="radio-option" data-kind="saturday">
+          <input type="radio" id="type-saturday" name="type" value="Sabado">
+          <label for="type-saturday">Sabado</label>
+        </div>
+        <div class="radio-option" data-kind="holiday">
+          <input type="radio" id="type-holiday" name="type" value="Feriado">
+          <label for="type-holiday">Feriado</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-group" id="period-group">
+      <label for="period">Periodo</label>
+      <select id="period">
+        <option value="">Selecione um periodo</option>
+        <option value="Dia inteiro">Dia inteiro</option>
+        <option value="Matutino">Matutino</option>
+        <option value="Vespertino">Vespertino</option>
+        <option value="Noturno">Noturno</option>
+      </select>
+    </div>
+
+    <div class="form-group" id="value-group">
+      <label for="value" id="valueLabel">Valor (R$)</label>
+      <input type="number" id="value" placeholder="0,00" step="0.01" inputmode="decimal">
+    </div>
+
+    <div class="button-group">
+      <button class="add" type="button" onclick="saveEntry()">Salvar</button>
+      <button class="clearday" type="button" id="clearBtn" onclick="clearDay()" style="display:none;">Limpar dia</button>
+      <button class="cancel" type="button" onclick="closeForm()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<div class="dialog-backdrop hidden" id="dialogBackdrop">
+  <div class="dialog-card" role="dialog" aria-modal="true" aria-labelledby="dialogTitle" aria-describedby="dialogMessage">
+    <h2 class="dialog-title" id="dialogTitle">Confirmacao</h2>
+    <p class="dialog-message" id="dialogMessage"></p>
+    <div class="dialog-actions">
+      <button class="dialog-btn cancel" type="button" id="dialogCancelBtn" onclick="handleDialogCancel()">Cancelar</button>
+      <button class="dialog-btn confirm" type="button" id="dialogConfirmBtn" onclick="handleDialogConfirm()">OK</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const ENTRY_STORAGE_KEY = 'entries';
+
+  let currentDate = new Date();
+  let selectedDate = null;
+
+  const typeRadios = document.querySelectorAll('input[name="type"]');
+  const periodInput = document.getElementById('period');
+  const valueInput = document.getElementById('value');
+  const periodGroup = document.getElementById('period-group');
+  const valueGroup = document.getElementById('value-group');
+  const calendarDaysEl = document.getElementById('calendarDays');
+  const monthYearEl = document.getElementById('monthYear');
+  const totalWorkDaysEl = document.getElementById('totalWorkDays');
+  const totalValueEl = document.getElementById('totalValue');
+  const formSection = document.getElementById('formSection');
+  const clearBtn = document.getElementById('clearBtn');
+  const selectedDateDisplay = document.getElementById('selectedDateDisplay');
+  const valueLabelEl = document.getElementById('valueLabel');
+
+  const dialogBackdropEl = document.getElementById('dialogBackdrop');
+  const dialogTitleEl = document.getElementById('dialogTitle');
+  const dialogMessageEl = document.getElementById('dialogMessage');
+  const dialogCancelBtnEl = document.getElementById('dialogCancelBtn');
+  const dialogConfirmBtnEl = document.getElementById('dialogConfirmBtn');
+
+  const colors = {
+    Trabalhou: 'trabalhou',
+    Faltou: 'faltou',
+    Sabado: 'sabado',
+    Feriado: 'feriado'
+  };
+
+  function parseInputNumber(rawValue) {
+    if (rawValue === undefined || rawValue === null) {
+      return 0;
+    }
+
+    const text = String(rawValue).trim().replace(',', '.');
+    const num = Number.parseFloat(text);
+    return Number.isFinite(num) ? num : 0;
+  }
+
+  function normalizeType(rawType) {
+    const map = {
+      Trabalhou: 'Trabalhou',
+      Faltou: 'Faltou',
+      Sabado: 'Sabado',
+      'S\u00e1bado': 'Sabado',
+      'S\u00c3\u00a1bado': 'Sabado',
+      Feriado: 'Feriado'
+    };
+
+    return map[rawType] || null;
+  }
+
+  function normalizeEntry(rawEntry) {
+    if (!rawEntry || typeof rawEntry !== 'object') {
+      return null;
+    }
+
+    if (typeof rawEntry.date !== 'string') {
+      return null;
+    }
+
+    const type = normalizeType(rawEntry.type);
+    if (!type) {
+      return null;
+    }
+
+    let period = typeof rawEntry.period === 'string' ? rawEntry.period : '-';
+    let value = parseInputNumber(rawEntry.value);
+
+    if (type === 'Feriado') {
+      period = '-';
+      value = 0;
+    }
+
+    if (type === 'Faltou') {
+      period = '-';
+      value = -Math.abs(value);
+    }
+
+    if ((type === 'Trabalhou' || type === 'Sabado') && (!period || period === '-')) {
+      period = 'Dia inteiro';
+    }
+
+    return {
+      date: rawEntry.date,
+      type,
+      period,
+      value
+    };
+  }
+
+  function loadData() {
+    const stored = localStorage.getItem(ENTRY_STORAGE_KEY);
+    if (!stored) {
+      return [];
+    }
+
+    try {
+      const parsed = JSON.parse(stored);
+      if (!Array.isArray(parsed)) {
+        return [];
+      }
+
+      return parsed
+        .map(normalizeEntry)
+        .filter((entry) => entry !== null);
+    } catch (error) {
+      localStorage.removeItem(ENTRY_STORAGE_KEY);
+      return [];
+    }
+  }
+
+  function saveData(entries) {
+    localStorage.setItem(ENTRY_STORAGE_KEY, JSON.stringify(entries));
+  }
+
+  let dialogConfirmHandler = null;
+  let dialogCancelHandler = null;
+
+  function showDialog(options) {
+    const {
+      title,
+      message,
+      confirmText = 'OK',
+      cancelText = 'Cancelar',
+      showCancel = true,
+      onConfirm = null,
+      onCancel = null
+    } = options;
+
+    dialogTitleEl.textContent = title;
+    dialogMessageEl.textContent = message;
+    dialogConfirmBtnEl.textContent = confirmText;
+    dialogCancelBtnEl.textContent = cancelText;
+
+    dialogCancelBtnEl.style.display = showCancel ? 'inline-block' : 'none';
+    dialogConfirmHandler = onConfirm;
+    dialogCancelHandler = onCancel;
+    dialogBackdropEl.classList.remove('hidden');
+  }
+
+  function hideDialog() {
+    dialogBackdropEl.classList.add('hidden');
+    dialogConfirmHandler = null;
+    dialogCancelHandler = null;
+  }
+
+  function handleDialogConfirm() {
+    const confirmHandler = dialogConfirmHandler;
+    hideDialog();
+
+    if (typeof confirmHandler === 'function') {
+      confirmHandler();
+    }
+  }
+
+  function handleDialogCancel() {
+    const cancelHandler = dialogCancelHandler;
+    hideDialog();
+
+    if (typeof cancelHandler === 'function') {
+      cancelHandler();
+    }
+  }
+
+  function showInfo(message) {
+    showDialog({
+      title: 'Atencao',
+      message,
+      confirmText: 'Entendi',
+      showCancel: false
+    });
+  }
+
+  function clearAllData() {
+    showDialog({
+      title: 'Limpar todos os dados',
+      message: 'Tem certeza? Isso vai deletar todos os registros salvos.',
+      confirmText: 'Limpar',
+      cancelText: 'Cancelar',
+      onConfirm: () => {
+        localStorage.removeItem(ENTRY_STORAGE_KEY);
+        updateSummary();
+        renderCalendar();
+        closeForm();
+      }
+    });
+  }
+
+  function getEntryValueForInput(entry) {
+    if (entry.type === 'Faltou') {
+      return Math.abs(entry.value);
+    }
+
+    return entry.value;
+  }
+
+  function toggleFields() {
+    const selectedType = document.querySelector('input[name="type"]:checked');
+
+    typeRadios.forEach((radio) => {
+      const option = radio.closest('.radio-option');
+      if (!option) {
+        return;
+      }
+
+      option.classList.toggle('is-selected', radio.checked);
+    });
+
+    if (selectedType && selectedType.value === 'Feriado') {
+      periodGroup.classList.add('hidden');
+      valueGroup.classList.add('hidden');
+      valueInput.value = '';
+      valueLabelEl.textContent = 'Valor (R$)';
+    } else if (selectedType && selectedType.value === 'Faltou') {
+      periodGroup.classList.add('hidden');
+      valueGroup.classList.remove('hidden');
+      valueLabelEl.textContent = 'Saldo negativo (R$)';
+      valueInput.placeholder = '0,00';
+    } else {
+      periodGroup.classList.remove('hidden');
+      valueGroup.classList.remove('hidden');
+      valueLabelEl.textContent = 'Valor (R$)';
+      valueInput.placeholder = '0,00';
+    }
+  }
+
+  typeRadios.forEach((radio) => {
+    radio.addEventListener('change', toggleFields);
+  });
+
+  function renderCalendar() {
+    const year = currentDate.getFullYear();
+    const month = currentDate.getMonth();
+
+    const firstDay = new Date(year, month, 1);
+    const lastDay = new Date(year, month + 1, 0);
+    const daysInMonth = lastDay.getDate();
+    const startingDayOfWeek = firstDay.getDay();
+
+    monthYearEl.textContent = new Intl.DateTimeFormat('pt-BR', {
+      month: 'long',
+      year: 'numeric'
+    }).format(firstDay);
+
+    calendarDaysEl.innerHTML = '';
+
+    const prevMonthLastDay = new Date(year, month, 0).getDate();
+    for (let i = startingDayOfWeek - 1; i >= 0; i -= 1) {
+      const day = document.createElement('div');
+      day.className = 'day other-month';
+      day.textContent = prevMonthLastDay - i;
+      calendarDaysEl.appendChild(day);
+    }
+
+    const entries = loadData();
+    const entriesByDate = new Map(entries.map((entry) => [entry.date, entry]));
+    const today = new Date();
+
+    for (let i = 1; i <= daysInMonth; i += 1) {
+      const day = document.createElement('div');
+      const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(i).padStart(2, '0')}`;
+      const entry = entriesByDate.get(dateStr);
+
+      day.className = 'day';
+      day.textContent = i;
+      day.dataset.date = dateStr;
+
+      if (entry) {
+        day.classList.add(colors[entry.type] || '');
+      }
+
+      if (today.getFullYear() === year && today.getMonth() === month && today.getDate() === i) {
+        day.classList.add('today');
+      }
+
+      if (selectedDate === dateStr) {
+        day.classList.add('selected');
+      }
+
+      day.onclick = () => openForm(dateStr, entry);
+      calendarDaysEl.appendChild(day);
+    }
+
+    const totalCells = calendarDaysEl.children.length;
+    const remainingCells = 42 - totalCells;
+    for (let i = 1; i <= remainingCells; i += 1) {
+      const day = document.createElement('div');
+      day.className = 'day other-month';
+      day.textContent = i;
+      calendarDaysEl.appendChild(day);
+    }
+  }
+
+  function openForm(dateStr, entry) {
+    selectedDate = dateStr;
+    const dateObj = new Date(`${dateStr}T00:00:00`);
+
+    selectedDateDisplay.textContent = new Intl.DateTimeFormat('pt-BR', {
+      weekday: 'short',
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric'
+    }).format(dateObj);
+
+    typeRadios.forEach((radio) => {
+      radio.checked = false;
+    });
+
+    periodInput.value = '';
+    valueInput.value = '';
+
+    if (entry) {
+      const normalizedType = normalizeType(entry.type);
+      const radio = normalizedType ? document.querySelector(`input[value="${normalizedType}"]`) : null;
+
+      if (radio) {
+        radio.checked = true;
+      }
+
+      if (entry.period !== '-') {
+        periodInput.value = entry.period;
+      }
+
+      if (entry.value !== 0) {
+        valueInput.value = getEntryValueForInput(entry);
+      }
+
+      clearBtn.style.display = 'block';
+    } else {
+      clearBtn.style.display = 'none';
+    }
+
+    toggleFields();
+    formSection.classList.add('show');
+    renderCalendar();
+  }
+
+  function closeForm() {
+    selectedDate = null;
+    formSection.classList.remove('show');
+    renderCalendar();
+  }
+
+  function saveEntry() {
+    const type = document.querySelector('input[name="type"]:checked');
+    const periodValue = periodInput.value;
+    const valueNum = parseInputNumber(valueInput.value);
+
+    if (!selectedDate) {
+      showInfo('Selecione um dia no calendario.');
+      return;
+    }
+
+    if (!type) {
+      showInfo('Selecione o tipo do dia.');
+      return;
+    }
+
+    const entries = loadData();
+    const index = entries.findIndex((entry) => entry.date === selectedDate);
+    let newEntry;
+
+    if (type.value === 'Feriado') {
+      newEntry = {
+        date: selectedDate,
+        type: type.value,
+        period: '-',
+        value: 0
+      };
+    } else if (type.value === 'Faltou') {
+      if (valueNum <= 0) {
+        showInfo('Informe o saldo negativo da falta.');
+        return;
+      }
+
+      newEntry = {
+        date: selectedDate,
+        type: type.value,
+        period: '-',
+        value: -Math.abs(valueNum)
+      };
+    } else {
+      if (!periodValue || valueNum <= 0) {
+        showInfo('Preencha periodo e valor.');
+        return;
+      }
+
+      newEntry = {
+        date: selectedDate,
+        type: type.value,
+        period: periodValue,
+        value: valueNum
+      };
+    }
+
+    if (index >= 0) {
+      entries[index] = newEntry;
+    } else {
+      entries.push(newEntry);
+    }
+
+    saveData(entries);
+    updateSummary();
+    closeForm();
+  }
+
+  function clearDay() {
+    showDialog({
+      title: 'Limpar dia',
+      message: 'Tem certeza que quer limpar as informacoes deste dia?',
+      confirmText: 'Limpar',
+      cancelText: 'Cancelar',
+      onConfirm: () => {
+        const entries = loadData();
+        const filtered = entries.filter((entry) => entry.date !== selectedDate);
+        saveData(filtered);
+        updateSummary();
+        closeForm();
+      }
+    });
+  }
+
+  function previousMonth() {
+    currentDate.setMonth(currentDate.getMonth() - 1);
+    renderCalendar();
+  }
+
+  function nextMonth() {
+    currentDate.setMonth(currentDate.getMonth() + 1);
+    renderCalendar();
+  }
+
+  function updateSummary() {
+    const entries = loadData();
+    let workDays = 0;
+    let total = 0;
+
+    entries.forEach((entry) => {
+      if (entry.type === 'Trabalhou' || entry.type === 'Sabado') {
+        workDays += 1;
+      }
+
+      total += parseInputNumber(entry.value);
+    });
+
+    totalWorkDaysEl.textContent = String(workDays);
+    totalValueEl.textContent = new Intl.NumberFormat('pt-BR', {
+      style: 'currency',
+      currency: 'BRL'
+    }).format(total);
+
+    totalValueEl.classList.remove('positive', 'negative');
+    totalValueEl.classList.add(total >= 0 ? 'positive' : 'negative');
+  }
+
+  dialogBackdropEl.addEventListener('click', (event) => {
+    if (event.target === dialogBackdropEl) {
+      handleDialogCancel();
+    }
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !dialogBackdropEl.classList.contains('hidden')) {
+      handleDialogCancel();
+    }
+  });
+
+  renderCalendar();
+  updateSummary();
+</script>
+
+</body>
+</html>
